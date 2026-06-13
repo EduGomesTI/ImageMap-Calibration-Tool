@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Calibration JSON Generator</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link
+		href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+		rel="stylesheet" />
+	<link rel="stylesheet" href="vendor/jscolorpicker/colorpicker.css" />
+	<link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+	<button id="themeToggleBtn" class="theme-toggle-btn" type="button" aria-label="Cycle theme" title="Theme: dark (click to cycle)">&#128161;</button>
+	<main class="app">
+		<header class="app-header">
+			<h1>Calibration JSON Generator</h1>
+		</header>
+
+		<nav class="tab-bar" aria-label="Tool modes">
+			<button class="tab-btn is-active" type="button" data-tab="sheets" aria-selected="true">Your Calibration Profiles</button>
+			<button class="tab-btn" type="button" data-tab="generatedSheets" aria-selected="false">Calibration Sheets</button>
+			<button class="tab-btn" type="button" data-tab="calibrate" aria-selected="false">Measure calibration print results</button>
+			<!-- <button class="tab-btn" type="button" data-tab="prepare" aria-selected="false">Prepare</button> -->
+			<!-- <button class="tab-btn" type="button" data-tab="extract" aria-selected="false">Extract</button> -->
+			<button class="tab-btn" type="button" data-tab="gamut" aria-selected="false">Gamut visualizer</button>
+			<!-- <button class="tab-btn" type="button" data-tab="debug" aria-selected="false">Debug</button> -->
+		</nav>
+
+		<section id="prepareTab" class="tab-panel hidden">
+			<div class="workspace-grid">
+				<div class="control-column">
+					<section class="panel">
+						<div class="panel-title-row">
+							<h2>Image</h2>
+							<button id="clearSourceBtn" type="button">Clear</button>
+						</div>
+						<label id="sourceDropZone" class="drop-zone" tabindex="0">
+							<input id="sourceFileInput" class="hidden-file-input" type="file" accept="image/png,image/jpeg,image/webp" />
+							<span>Drop image or click to load</span>
+							<strong id="sourceFileStatus">No image loaded</strong>
+						</label>
+					</section>
+
+					<section class="panel">
+						<div class="panel-title-row">
+							<h2>Image Area</h2>
+							<div class="segmented-control" aria-label="Image area">
+								<button class="segmented-btn is-active" type="button" data-crop-mode="fit">Keep ratio</button>
+								<button class="segmented-btn" type="button" data-crop-mode="square">Square crop</button>
+							</div>
+						</div>
+						<div id="cropEditorWrap" class="crop-editor hidden">
+							<canvas id="cropCanvas" width="720" height="360"></canvas>
+						</div>
+					</section>
+
+					<section class="panel">
+						<div class="panel-title-row">
+							<h2>Print Size</h2>
+							<label class="checkbox-label compact-checkbox-label">
+								<input id="lockPrintAspectInput" type="checkbox" checked />
+								Lock aspect
+							</label>
+						</div>
+						<div class="settings-grid">
+							<label>Width
+								<input id="printWidthInput" type="number" min="0.1" max="1200" step="0.1" value="6" />
+							</label>
+							<label>Height
+								<input id="printHeightInput" type="number" min="0.1" max="1200" step="0.1" value="4" />
+							</label>
+							<label>Unit
+								<select id="printUnitSelect">
+									<option value="in" selected>inches</option>
+									<option value="mm">mm</option>
+								</select>
+							</label>
+							<label>Minimum line mm
+								<input id="minLineInput" type="number" min="0.2" max="12" step="0.1" value="2" />
+							</label>
+						</div>
+						<div id="markSizeMeta" class="preview-meta"></div>
+					</section>
+
+					<section class="panel">
+						<div class="panel-title-row">
+							<h2>Registration Colors</h2>
+						</div>
+						<div class="settings-grid color-grid">
+							<div class="field-control">Mark
+								<span class="color-control">
+									<input id="markForegroundInput" class="registration-color-input cp_wide" type="text" value="#000000" spellcheck="false" />
+								</span>
+							</div>
+							<div class="field-control">Fill
+								<span class="color-control">
+									<input id="markBackgroundInput" class="registration-color-input cp_wide" type="text" value="#ffffff" spellcheck="false" />
+								</span>
+							</div>
+						</div>
+					</section>
+				</div>
+
+				<section class="panel preview-panel">
+					<div class="panel-title-row">
+						<h2>Preview</h2>
+						<div class="inline-controls">
+							<button id="downloadMarkedBtn" type="button">Download image</button>
+							<button id="downloadMarksBtn" type="button">Download marks</button>
+						</div>
+					</div>
+					<div class="preview-frame contained-preview-frame">
+						<canvas id="preparedCanvas" width="1400" height="900"></canvas>
+					</div>
+					<div id="preparedMeta" class="preview-meta"></div>
+				</section>
+			</div>
+		</section>
+
+		<section id="extractTab" class="tab-panel hidden">
+			<div class="workspace-grid">
+				<div class="control-column">
+					<section class="panel">
+						<div class="panel-title-row">
+							<h2>Photo</h2>
+							<button id="clearPhotoBtn" type="button">Clear</button>
+						</div>
+						<label id="photoDropZone" class="drop-zone" tabindex="0">
+							<input id="photoFileInput" class="hidden-file-input" type="file" accept="image/png,image/jpeg,image/webp" />
+							<span>Drop photo or click to load</span>
+							<strong id="photoFileStatus">No photo loaded</strong>
+						</label>
+					</section>
+
+					<section class="panel">
+						<div class="panel-title-row">
+							<h2>Detection</h2>
+						</div>
+						<div class="settings-grid">
+							<div class="field-control detection-mode-field">Mode
+								<div class="segmented-control detection-mode-control" aria-label="Extraction mode">
+									<button class="segmented-btn is-active" type="button" data-extract-mode="marks">Registration</button>
+									<button class="segmented-btn" type="button" data-extract-mode="plain">No marks</button>
+								</div>
+							</div>
+							<label class="range-label">Tolerance <span id="detectToleranceValue" class="range-value">84</span>
+								<input id="detectToleranceInput" type="range" min="24" max="180" step="1" value="84" />
+							</label>
+							<label class="checkbox-label compact-checkbox-label">
+								<input id="removeMarksInput" type="checkbox" />
+								Mask marks
+							</label>
+							<label class="checkbox-label compact-checkbox-label">
+								<input id="legacyFinderInput" type="checkbox" />
+								Legacy finder squares
+							</label>
+							<label class="checkbox-label compact-checkbox-label">
+								<input id="manualExtractSizeInput" type="checkbox" />
+								Manual size
+							</label>
+							<label class="field-control">Width
+								<input id="extractOutputWidthInput" type="number" min="64" max="4096" step="1" value="1400" />
+							</label>
+							<label class="field-control">Height
+								<input id="extractOutputHeightInput" type="number" min="64" max="4096" step="1" value="900" />
+							</label>
+						</div>
+						<div class="button-row">
+							<button id="extractPhotoBtn" type="button">Extract flat image</button>
+							<button id="downloadExtractedBtn" type="button" disabled>Download extracted</button>
+						</div>
+						<div id="extractStatus" class="preview-meta"></div>
+					</section>
+				</div>
+
+				<section class="panel preview-panel">
+					<div class="panel-title-row">
+						<h2>Photo Analysis</h2>
+					</div>
+					<div class="dual-preview">
+						<div class="preview-stack">
+							<div class="preview-frame">
+								<canvas id="photoCanvas" width="900" height="620"></canvas>
+							</div>
+							<div id="photoMeta" class="preview-meta"></div>
+						</div>
+						<div class="preview-stack">
+							<div class="preview-frame">
+								<canvas id="extractedCanvas" width="1400" height="900"></canvas>
+							</div>
+							<div id="extractedMeta" class="preview-meta"></div>
+						</div>
+					</div>
+				</section>
+			</div>
+		</section>
+
+		<section id="simulateTab" class="tab-panel hidden" data-browser-disabled="true" hidden>
+			<div class="workspace-grid">
+				<div class="control-column">
+					<section class="panel">
+						<div class="panel-title-row">
+							<h2>G-code</h2>
+							<button id="simulateClearBtn" type="button">Clear</button>
+						</div>
+						<label id="simulateDropZone" class="drop-zone" tabindex="0">
+							<input id="simulateFileInput" class="hidden-file-input" type="file" accept=".gcode,.gco,.g" multiple />
+							<span>Drop G-code files or click to load</span>
+							<strong id="simulateFileStatus">No G-code loaded</strong>
+						</label>
+						<div class="button-row">
+							<button id="simulateRenderBtn" type="button" disabled>Render previews</button>
+							<button id="simulateRefreshModesBtn" type="button">Refresh modes</button>
+						</div>
+						<div id="simulateStatus" class="preview-meta"></div>
+					</section>
+
+					<section class="panel">
+						<div class="panel-title-row">
+							<h2>Modes</h2>
+						</div>
+						<div id="simulateModeList" class="simulate-mode-list">
+								<div class="preview-meta">G-code simulation is not available in the browser-only app.</div>
+						</div>
+					</section>
+
+					<section class="panel">
+						<div class="panel-title-row">
+							<h2>Export</h2>
+						</div>
+						<div class="button-row stacked-button-row">
+							<button id="simulateExportFileSheetBtn" type="button" disabled>Export selected sheet</button>
+							<button id="simulateExportComparisonSheetBtn" type="button" disabled>Export comparison sheet</button>
+							<button id="simulateExportZipBtn" type="button" disabled>Backup as ZIP</button>
+						</div>
+						<label>Selected file
+							<select id="simulateExportFileSelect" disabled></select>
+						</label>
+					</section>
+				</div>
+
+				<section class="panel preview-panel">
+					<div class="panel-title-row">
+						<h2>Simulation Renders</h2>
+						<div id="simulateJobMeta" class="preview-meta inline-meta"></div>
+					</div>
+					<div id="simulateResults" class="simulate-results">
+						<div class="preview-meta">Load one or more G-code files to render stack-color previews.</div>
+					</div>
+				</section>
+			</div>
+		</section>
+
+		<section id="calibrateTab" class="tab-panel hidden">
+			<section id="calibrateInputsPanel" class="panel calibrate-inputs-panel">
+				<div class="panel-title-row">
+					<h2>Calibration Inputs</h2>
+					<div class="button-row calibrate-input-header-actions">
+						<label id="calibrateGcodeToggleWrap" class="checkbox-label compact-checkbox-label calibrate-gcode-toggle" data-browser-disabled="true" hidden>
+							<input id="calibrateGcodeEnabledInput" type="checkbox" />
+							Enable G-code input (advanced)
+						</label>
+						<button id="calibrateInputsToggleBtn" type="button">Hide inputs</button>
+					</div>
+				</div>
+				<div id="calibrateInputsBody" class="calibrate-inputs-body">
+					<div class="calibrate-setup-grid">
+						<section class="calibrate-input-section pair-input-section">
+							<div class="panel-title-row">
+								<h2>Print Pairs</h2>
+								<div class="button-row calibrate-pair-header-actions">
+									<button id="calibrateAddPairBtn" type="button">Add</button>
+									<button id="calibrateClearBtn" type="button">Clear</button>
+								</div>
+							</div>
+							<div id="calibratePairList" class="calibration-pair-list"></div>
+						</section>
+						<section class="calibrate-input-section calibration-options-section">
+							<div class="panel-title-row">
+								<h2>Options</h2>
+							</div>
+							<div class="calibration-options-grid">
+								<label>Calibration name
+									<input id="calibrateNameInput" type="text" placeholder="required" required />
+								</label>
+							</div>
+						</section>
+					</div>
+					<section class="calibrate-input-section filament-input-section">
+						<div class="panel-title-row">
+							<h2>Filament Colors</h2>
+						</div>
+						<div id="calibrateMaterialList" class="calibration-material-list">
+							<div class="preview-meta">Load an atlas to read filament colors. Enable G-code input for G-code sources.</div>
+						</div>
+					</section>
+				</div>
+			</section>
+			<div class="calibrate-run-panel">
+				<button id="calibrateStartBtn" class="primary-action calibrate-run-button" type="button" disabled>Run Calibration</button>
+				<div id="calibrateStatus" class="preview-meta"></div>
+			</div>
+
+			<section class="panel preview-panel calibration-output-panel">
+				<div class="panel-title-row calibration-output-title-row">
+					<div class="calibration-output-title">
+						<h2>Calibration Output</h2>
+						<div id="calibrateJobMeta" class="preview-meta inline-meta"></div>
+					</div>
+					<div class="calibration-output-controls">
+						<label class="checkbox-label compact-checkbox-label patch-chart-toggle">
+							<input id="calibrateSeparatePatchesInput" type="checkbox" />
+							separate patches
+						</label>
+						<div class="button-row">
+							<button id="calibrateDownloadJsonBtn" type="button" disabled>Download calibration JSON</button>
+							<button id="calibrateSaveProfileBtn" type="button" disabled>Save locally</button>
+						</div>
+					</div>
+				</div>
+				<div id="calibrateProfileMeta" class="preview-meta"></div>
+				<div id="calibrateResults" class="simulate-results">
+					<div class="preview-meta">Load matching atlas PNG and print photo pairs. Photos are measured in the browser.</div>
+				</div>
+				<div class="button-row calibration-output-footer-actions">
+					<button id="calibrateDownloadStackColorJsonBtn" type="button" disabled hidden>Download stack color JSON (debug only)</button>
+					<button id="calibrateDownloadAlignedPrintPhotoBtn" type="button" disabled hidden>Download aligned print photo</button>
+				</div>
+			</section>
+		</section>
+		<section id="sheetsTab" class="tab-panel">
+			<section class="panel preview-panel calibration-sheets-panel">
+				<div class="panel-title-row">
+					<div>
+						<h2>Your Calibration Profiles</h2>
+						<div id="calibrationSheetsStatus" class="preview-meta"></div>
+					</div>
+					<div class="button-row calibration-archive-actions">
+						<input id="calibrationArchiveImportInput" class="hidden-file-input" type="file" accept="application/zip,.zip" />
+						<button id="calibrationArchiveImportBtn" type="button">Import ZIP</button>
+						<button id="calibrationArchiveExportAllBtn" type="button">Backup all as ZIP</button>
+						<button id="calibrationSheetsRefreshBtn" type="button">Refresh</button>
+					</div>
+				</div>
+				<div id="calibrationSheetsList" class="calibration-sheets-list">
+					<div class="preview-meta">Saved calibration sheets will appear here.</div>
+				</div>
+			</section>
+		</section>
+		<section id="generatedSheetsTab" class="tab-panel hidden">
+			<section class="panel preview-panel calibration-sheets-panel">
+				<div class="panel-title-row">
+					<div>
+						<h2>Calibration Sheets</h2>
+						<div id="generatedSheetsStatus" class="preview-meta"></div>
+					</div>
+					<div class="button-row generated-sheets-top-actions">
+						<a class="button-link" href="/calibration_sheet_generator/">Generate Calibration Sheet</a>
+						<button id="generatedSheetsRefreshBtn" type="button">Refresh</button>
+					</div>
+				</div>
+				<div id="generatedSheetsList" class="calibration-sheets-list">
+					<div class="preview-meta">Generated calibration sheets will appear here.</div>
+				</div>
+			</section>
+		</section>
+		<section id="gamutTab" class="tab-panel hidden">
+			<div class="workspace-grid gamut-workspace-grid">
+				<div class="control-column">
+					<section class="panel">
+						<div class="panel-title-row">
+							<h2>JSON Inputs</h2>
+							<button id="gamutClearBtn" type="button">Clear</button>
+						</div>
+						<label id="gamutCalibrationDropZone" class="drop-zone gamut-drop-zone" tabindex="0">
+							<input id="gamutCalibrationFileInput" class="hidden-file-input" type="file" accept="application/json,.json" multiple />
+							<span>Load calibration JSON</span>
+							<strong id="gamutCalibrationStatus">No calibration loaded</strong>
+						</label>
+						<label id="gamutStackDropZone" class="drop-zone gamut-drop-zone" tabindex="0">
+							<input id="gamutStackFileInput" class="hidden-file-input" type="file" accept="application/json,.json" multiple />
+							<span>Load stack-color JSON</span>
+							<strong id="gamutStackStatus">No measured samples loaded</strong>
+						</label>
+						<label id="gamutAlignedPhotoDropZone" class="drop-zone gamut-drop-zone" tabindex="0">
+							<input id="gamutAlignedPhotoFileInput" class="hidden-file-input" type="file" accept="image/png,image/jpeg,image/webp" />
+							<span>Load original or aligned print photo</span>
+							<strong id="gamutAlignedPhotoStatus">No print photo loaded</strong>
+						</label>
+						<div id="gamutInputStatus" class="preview-meta"></div>
+					</section>
+
+					<section class="panel">
+						<div class="panel-title-row">
+							<h2>Prediction</h2>
+						</div>
+						<div class="settings-grid">
+							<label>Model
+								<select id="gamutModeSelect"></select>
+							</label>
+							<label>Stack length
+								<input id="gamutStackDepthInput" type="number" min="1" max="100" step="1" value="18" />
+							</label>
+							<label>Samples
+								<select id="gamutSampleBudgetSelect">
+									<option value="400">400</option>
+									<option value="1000" selected>1000</option>
+									<option value="2000">2000</option>
+									<option value="4000">4000</option>
+								</select>
+							</label>
+						</div>
+						<div class="button-row">
+							<button id="gamutGenerateBtn" type="button" disabled>Generate gamut</button>
+							<button id="gamutResetViewBtn" type="button">Reset view</button>
+						</div>
+						<div id="gamutPredictionStatus" class="preview-meta"></div>
+					</section>
+
+					<section class="panel">
+						<div class="panel-title-row">
+							<h2>View</h2>
+						</div>
+						<div class="settings-grid">
+							<label>Color space
+								<select id="gamutColorSpaceSelect">
+									<option value="oklab" selected>Oklab</option>
+									<option value="srgb">sRGB</option>
+									<option value="lab">CIE Lab</option>
+									<option value="lch">CIE LCh</option>
+								</select>
+							</label>
+							<label class="range-label">Vertical min <span id="gamutSliceMinValue" class="range-value">0</span>
+								<input id="gamutSliceMinInput" type="range" min="0" max="100" step="1" value="0" />
+							</label>
+							<label class="range-label">Vertical max <span id="gamutSliceMaxValue" class="range-value">100</span>
+								<input id="gamutSliceMaxInput" type="range" min="0" max="100" step="1" value="100" />
+							</label>
+						</div>
+						<label class="checkbox-label compact-checkbox-label">
+							<input id="gamutPredictedInput" type="checkbox" checked />
+							Predicted points
+						</label>
+						<label class="checkbox-label compact-checkbox-label">
+							<input id="gamutEnvelopeInput" type="checkbox" checked />
+							Predicted envelope
+						</label>
+						<label class="checkbox-label compact-checkbox-label">
+							<input id="gamutMeasuredInput" type="checkbox" checked />
+							Measured samples
+						</label>
+						<label class="checkbox-label compact-checkbox-label">
+							<input id="gamutMeasuredOnlyInput" type="checkbox" />
+							Measured samples only
+						</label>
+						<label class="checkbox-label compact-checkbox-label">
+							<input id="gamutVoronoiInput" type="checkbox" />
+							Show voronoi
+						</label>
+						<label id="gamutVoronoiBorderWrap" class="checkbox-label compact-checkbox-label" hidden>
+							<input id="gamutVoronoiBorderInput" type="checkbox" />
+							Voronoi border
+						</label>
+						<label class="checkbox-label compact-checkbox-label">
+							<input id="gamutHoverStackInput" type="checkbox" checked />
+							Show stack in hover
+						</label>
+					</section>
+
+					<section class="panel gamut-detail-panel">
+						<div class="panel-title-row">
+							<h2>Selection</h2>
+						</div>
+						<div id="gamutSelectionDetail" class="gamut-selection-detail preview-meta">No selection</div>
+					</section>
+				</div>
+
+				<section class="panel preview-panel gamut-visual-panel">
+					<div class="panel-title-row">
+						<h2>Color Space</h2>
+						<div id="gamutMeta" class="preview-meta inline-meta"></div>
+					</div>
+					<div class="gamut-view-grid">
+						<div class="gamut-view-stack">
+							<div class="gamut-canvas-frame">
+								<canvas id="gamut2dCanvas" width="760" height="520"></canvas>
+							</div>
+							<div id="gamut2dMeta" class="preview-meta"></div>
+						</div>
+						<div class="gamut-view-stack">
+							<div id="gamut3dView" class="gamut-3d-frame"></div>
+							<div id="gamut3dMeta" class="preview-meta"></div>
+						</div>
+					</div>
+					<section class="gamut-similarity-section">
+						<div class="panel-title-row">
+							<h2>Measured Similarity</h2>
+						</div>
+						<div class="gamut-canvas-frame gamut-similarity-frame">
+							<canvas id="gamutSimilarityCanvas" width="1180" height="360"></canvas>
+						</div>
+						<div id="gamutSimilarityMeta" class="preview-meta"></div>
+					</section>
+				</section>
+			</div>
+			<div id="gamutHoverTooltip" class="gamut-hover-tooltip hidden" role="tooltip"></div>
+		</section>
+		<section id="debugTab" class="tab-panel hidden">
+			<div class="workspace-grid">
+				<div class="control-column">
+					<section class="panel">
+						<div class="panel-title-row">
+							<h2>Manual Render</h2>
+						</div>
+						<div class="settings-grid">
+							<label class="range-label">Tilt X <span id="debugTiltXValue" class="range-value">14</span>
+								<input id="debugTiltXInput" type="range" min="-65" max="65" step="1" value="14" />
+							</label>
+							<label class="range-label">Tilt Y <span id="debugTiltYValue" class="range-value">-18</span>
+								<input id="debugTiltYInput" type="range" min="-65" max="65" step="1" value="-18" />
+							</label>
+							<label class="range-label">Roll <span id="debugRollValue" class="range-value">0</span>
+								<input id="debugRollInput" type="range" min="-35" max="35" step="1" value="0" />
+							</label>
+							<label class="range-label">Distance <span id="debugDistanceValue" class="range-value">3.1</span>
+								<input id="debugDistanceInput" type="range" min="1.8" max="5.6" step="0.1" value="3.1" />
+							</label>
+							<label class="range-label">Focal mm <span id="debugFocalLengthValue" class="range-value">35</span>
+								<input id="debugFocalLengthInput" type="range" min="18" max="90" step="1" value="35" />
+							</label>
+							<label class="range-label">Distortion <span id="debugDistortionValue" class="range-value">0.04</span>
+								<input id="debugDistortionInput" type="range" min="-0.28" max="0.28" step="0.01" value="0.04" />
+							</label>
+							<label class="range-label">Exposure <span id="debugExposureValue" class="range-value">0</span>
+								<input id="debugExposureInput" type="range" min="-1.5" max="1.5" step="0.05" value="0" />
+							</label>
+							<label class="range-label">Temp <span id="debugTemperatureValue" class="range-value">0</span>
+								<input id="debugTemperatureInput" type="range" min="-1" max="1" step="0.05" value="0" />
+							</label>
+							<label class="range-label">Saturation <span id="debugSaturationValue" class="range-value">1</span>
+								<input id="debugSaturationInput" type="range" min="0.2" max="2.2" step="0.05" value="1" />
+							</label>
+							<label>Backdrop
+								<select id="debugBackdropSelect">
+									<option value="dark" selected>Dark void</option>
+									<option value="light">Light table</option>
+									<option value="warm">Warm table</option>
+									<option value="cool">Cool mat</option>
+									<option value="busy">Busy desk</option>
+								</select>
+							</label>
+							<label class="range-label">Noise <span id="debugNoiseValue" class="range-value">0.02</span>
+								<input id="debugNoiseInput" type="range" min="0" max="0.18" step="0.01" value="0.02" />
+							</label>
+							<label class="range-label">Blur <span id="debugBlurValue" class="range-value">0.5</span>
+								<input id="debugBlurInput" type="range" min="0" max="5" step="0.1" value="0.5" />
+							</label>
+						</div>
+						<div class="button-row">
+							<button id="extractDebugBtn" type="button">Extract current render</button>
+							<button id="runDebugTestsBtn" type="button">Run test suite</button>
+						</div>
+						<label class="checkbox-label preview-toggle">
+							<input id="debugUseLoadedImageInput" type="checkbox" />
+							Use loaded image in suite
+						</label>
+						<div id="debugStatus" class="preview-meta"></div>
+					</section>
+
+				</div>
+
+				<section class="panel preview-panel">
+					<div class="panel-title-row">
+						<h2>WebGL Simulation</h2>
+					</div>
+					<div class="dual-preview debug-previews">
+						<div class="preview-stack">
+							<div class="preview-frame webgl-frame">
+								<canvas id="debugGlCanvas" width="960" height="640"></canvas>
+							</div>
+							<div id="debugRenderMeta" class="preview-meta"></div>
+						</div>
+						<div class="preview-stack">
+							<div class="preview-frame">
+								<canvas id="debugExtractedCanvas" width="1400" height="900"></canvas>
+							</div>
+							<div id="debugExtractedMeta" class="preview-meta"></div>
+						</div>
+					</div>
+				</section>
+			</div>
+			<section class="panel debug-results-panel">
+				<div class="panel-title-row">
+					<h2>Accuracy</h2>
+				</div>
+				<div class="result-table-wrap">
+					<table class="result-table">
+						<thead>
+							<tr>
+								<th>Pattern / Case</th>
+									<th>Marks</th>
+									<th>Sheet ID</th>
+									<th>RMS</th>
+									<th>Accuracy</th>
+								</tr>
+						</thead>
+						<tbody id="debugResultsBody">
+							<tr>
+									<td colspan="5">No tests run</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section class="panel worst-results-panel">
+				<div class="panel-title-row">
+					<h2>Worst Results</h2>
+				</div>
+				<div id="debugWorstResults" class="worst-results-grid">
+					<div class="preview-meta">Run the test suite to inspect the lowest-accuracy reconstructions.</div>
+				</div>
+			</section>
+		</section>
+	</main>
+
+	<script src="vendor/jscolorpicker/colorpicker.js"></script>
+	<script type="importmap">
+		{
+			"imports": {
+				"three": "./vendor/three/three.module.js",
+				"three/addons/": "./vendor/three/addons/"
+			}
+		}
+	</script>
+	<script src="app.bundle.js"></script>
+</body>
+
+</html>

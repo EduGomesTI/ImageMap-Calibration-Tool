@@ -1,0 +1,7 @@
+Source Sans Pro font files
+
+Copyright 2010, 2012 Adobe Systems Incorporated, with Reserved Font Name "Source".
+
+Licensed under the SIL Open Font License, Version 1.1.
+License text: https://scripts.sil.org/OFL
+Project: https://github.com/adobe-fonts/source-sans

@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Generate Calibration Sheet</title>
+	<script>
+		if (window.location.pathname.startsWith("/calibration_sheet_generator")) {
+			document.write('<base href="/calibration_sheet_generator/">');
+		}
+	</script>
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link
+		href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+		rel="stylesheet" />
+	<link rel="stylesheet" href="vendor/jscolorpicker/colorpicker.css" />
+	<link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+	<button id="themeToggleBtn" class="theme-toggle-btn" type="button" aria-label="Cycle theme" title="Theme: dark (click to cycle)">&#128161;</button>
+	<main class="app">
+		<header class="app-header">
+			<div class="app-header-title-row">
+				<h1>Generate Calibration Sheet</h1>
+				<a class="return-main-link" href="/">Return to main page</a>
+			</div>
+		</header>
+
+		<nav class="mode-tabs" aria-label="Calibration mode">
+			<button id="topSurfaceTabBtn" class="mode-tab is-active" type="button" data-mode="top" aria-selected="true">Top-surface calibration</button>
+			<button id="sideSurfaceCalibrationTabBtn" class="mode-tab" type="button" data-mode="sideCalibration" aria-selected="false">Side-surface calibration</button>
+			<button id="sideSurfaceTabBtn" class="mode-tab" type="button" data-mode="side" aria-selected="false">Side-surface test sheets (not used for calibration)</button>
+		</nav>
+
+		<section class="panel filament-panel">
+			<div class="panel-title-row">
+				<h2>Filament Slots</h2>
+				<div class="inline-controls preset-controls" aria-label="Filament color presets">
+					<button class="filament-preset-btn" type="button" data-preset="Custom">Custom</button>
+					<button class="filament-preset-btn is-active" type="button" data-preset="CMYK">CMYK</button>
+					<button class="filament-preset-btn" type="button" data-preset="CMYW">CMYW</button>
+					<button class="filament-preset-btn" type="button" data-preset="CMY">CMY</button>
+					<button class="filament-preset-btn" type="button" data-preset="CMYKW">CMYKW</button>
+					<button class="filament-preset-btn" type="button" data-preset="RGB">RGB</button>
+					<button class="filament-preset-btn" type="button" data-preset="RGBK">RGBK</button>
+					<button class="filament-preset-btn" type="button" data-preset="RGBW">RGBW</button>
+					<button class="filament-preset-btn" type="button" data-preset="RGBKW">RGBKW</button>
+				</div>
+			</div>
+			<div id="filamentSlots" class="filament-grid"></div>
+		</section>
+
+		<section class="panel settings-panel">
+			<div class="panel-title-row">
+				<h2>Sheet Settings</h2>
+				<div class="inline-controls">
+					<label>Print scale
+						<span class="physical-size-control">
+							<input id="physicalHeightInput" type="number" min="2" max="12" step="0.25" value="6" />
+						</span>
+					</label>
+					<label id="textSizeControl" class="hidden">Text
+						<select id="textSizeSelect">
+							<option value="large">Large</option>
+							<option value="small">Small</option>
+						</select>
+					</label>
+					<label class="checkbox-label">
+						<input id="sheetUidCodeCheckbox" type="checkbox" checked disabled />
+						Encode sheet ID
+					</label>
+					<label class="checkbox-label">
+						<input id="imagemapLogoCheckbox" type="checkbox" checked />
+						ImageMap icon
+					</label>
+				</div>
+			</div>
+
+			<div id="sideSurfaceSettings" class="mode-settings hidden">
+				<select id="sheetTypeSelect" class="hidden" aria-hidden="true" tabindex="-1">
+					<option value="ladder">Offset ladder</option>
+					<option value="matrix">Blend matrix</option>
+					<option value="threshold">Fine threshold</option>
+					<option value="stripes">Registration stripes</option>
+					<option value="gradient">Smooth gradient</option>
+					<option value="sagging">Filament sagging calibration</option>
+				</select>
+
+				<div id="sheetGallery" class="sheet-gallery" role="radiogroup" aria-label="Calibration sheet type">
+					<button class="sheet-card is-active" type="button" role="radio" aria-checked="true" data-sheet-type="ladder">
+						<canvas width="160" height="96" aria-hidden="true"></canvas>
+						<span>Offset ladder</span>
+					</button>
+					<button class="sheet-card" type="button" role="radio" aria-checked="false" data-sheet-type="matrix">
+						<canvas width="160" height="96" aria-hidden="true"></canvas>
+						<span>Blend matrix</span>
+					</button>
+					<button class="sheet-card" type="button" role="radio" aria-checked="false" data-sheet-type="threshold">
+						<canvas width="160" height="96" aria-hidden="true"></canvas>
+						<span>Fine threshold</span>
+					</button>
+					<button class="sheet-card" type="button" role="radio" aria-checked="false" data-sheet-type="stripes">
+						<canvas width="160" height="96" aria-hidden="true"></canvas>
+						<span>Registration stripes</span>
+					</button>
+					<button class="sheet-card" type="button" role="radio" aria-checked="false" data-sheet-type="gradient">
+						<canvas width="160" height="96" aria-hidden="true"></canvas>
+						<span>Smooth gradient</span>
+					</button>
+					<button class="sheet-card" type="button" role="radio" aria-checked="false" data-sheet-type="sagging">
+						<canvas width="160" height="96" aria-hidden="true"></canvas>
+						<span>Filament sagging calibration</span>
+					</button>
+				</div>
+
+				<div id="ladderOptions" class="sheet-options">
+					<label class="range-label">Steps <span id="ladderStepsValue" class="range-value">11</span>
+						<input id="ladderStepsInput" type="range" min="3" max="32" step="1" value="11" />
+					</label>
+					<label class="checkbox-label">
+						<input id="ladderCompositeCheckbox" type="checkbox" />
+						Composite row
+					</label>
+					<label class="checkbox-label">
+						<input id="ladderBorderCheckbox" type="checkbox" checked />
+						Border outline
+					</label>
+				</div>
+
+				<div id="matrixOptions" class="sheet-options hidden">
+					<label class="range-label">Cells <span id="matrixCellsValue" class="range-value">9</span>
+						<input id="matrixCellsInput" type="range" min="3" max="18" step="1" value="9" />
+					</label>
+					<label>Matrix
+						<select id="matrixPairSelect">
+							<option value="all">All pairs</option>
+						</select>
+					</label>
+					<label class="checkbox-label">
+						<input id="matrixGuidesCheckbox" type="checkbox" checked />
+						Guide labels
+					</label>
+					<label class="checkbox-label">
+						<input id="matrixStretchCheckbox" type="checkbox" checked />
+						Stretch to fit
+					</label>
+					<label class="checkbox-label">
+						<input id="matrixSmoothCheckbox" type="checkbox" />
+						Smooth
+					</label>
+				</div>
+
+				<div id="thresholdOptions" class="sheet-options hidden">
+					<label class="range-label">Steps <span id="thresholdStepsValue" class="range-value">17</span>
+						<input id="thresholdStepsInput" type="range" min="4" max="40" step="1" value="17" />
+					</label>
+					<label class="range-label">Repeats <span id="thresholdRepeatsValue" class="range-value">2</span>
+						<input id="thresholdRepeatsInput" type="range" min="1" max="6" step="1" value="2" />
+					</label>
+				</div>
+
+				<div id="stripesOptions" class="sheet-options hidden">
+					<label class="range-label">Stripe px <span id="stripeWidthValue" class="range-value">16</span>
+						<input id="stripeWidthInput" type="range" min="1" max="96" step="1" value="16" />
+					</label>
+					<label>Order
+						<select id="stripeOrderSelect">
+							<option value="normal">Filament order</option>
+							<option value="reverse">Reverse</option>
+							<option value="pairs">Pairwise</option>
+						</select>
+					</label>
+					<label class="checkbox-label">
+						<input id="stripeCrosshatchCheckbox" type="checkbox" checked />
+						Crosshatch block
+					</label>
+				</div>
+
+				<div id="gradientOptions" class="sheet-options hidden">
+					<label>Shape
+						<select id="gradientShapeSelect">
+							<option value="circle" selected>Circle</option>
+							<option value="triangle">Triangle</option>
+						</select>
+					</label>
+					<label>Filament A
+						<select id="gradientSlotASelect"></select>
+					</label>
+					<label>Filament B
+						<select id="gradientSlotBSelect"></select>
+					</label>
+					<label>Filament C
+						<select id="gradientSlotCSelect"></select>
+					</label>
+				</div>
+
+				<div id="saggingOptions" class="sheet-options hidden">
+					<label class="range-label">Box steps <span id="saggingStepsValue" class="range-value">9</span>
+						<input id="saggingStepsInput" type="range" min="3" max="15" step="1" value="9" />
+					</label>
+					<label>Min line width mm
+						<input id="saggingMinLineWidthInput" type="number" min="0.01" max="5" step="0.01" value="0.32" />
+					</label>
+					<label>Max line width mm
+						<input id="saggingMaxLineWidthInput" type="number" min="0.02" max="8" step="0.01" value="0.95" />
+					</label>
+					<label>Start %
+						<input id="saggingStartInput" type="number" min="0" max="100" step="1" value="0" />
+					</label>
+					<label>End %
+						<input id="saggingEndInput" type="number" min="0" max="100" step="1" value="100" />
+					</label>
+					<div class="filament-select-control">
+						<span>Filaments</span>
+						<div id="saggingFilamentOptions" class="filament-select-grid"></div>
+					</div>
+				</div>
+
+				<details class="advanced-config">
+				<summary>Advanced configuration</summary>
+				<div class="settings-grid">
+					<label class="checkbox-label">
+						<input id="accuratePreviewCheckbox" type="checkbox" checked />
+						Accurate filament preview
+					</label>
+					<label>Preview mixer
+						<select id="previewMixerSelect">
+							<option value="" selected>Loading mixers...</option>
+						</select>
+					</label>
+					<label class="checkbox-label">
+						<input id="startAtBackgroundCheckbox" type="checkbox" checked />
+						Start at background color
+					</label>
+					<label class="checkbox-label">
+						<input id="compactOffsetModeCheckbox" type="checkbox" checked />
+						For compact offset mode
+					</label>
+					<label class="checkbox-label">
+						<input id="capitalizeTextCheckbox" type="checkbox" checked />
+						Capitalize text
+					</label>
+					<label class="checkbox-label">
+						<input id="legacyRgbaExportCheckbox" type="checkbox" />
+						Export as RGBA image
+					</label>
+					<label>Background color
+						<select id="backgroundColorSelect">
+							<option value="slot4" selected>Filament slot 4</option>
+							<option value="transparent">Transparent</option>
+							<option value="mix">Even mix</option>
+							<option value="slot1">Filament slot 1</option>
+							<option value="slot2">Filament slot 2</option>
+							<option value="slot3">Filament slot 3</option>
+							<option value="slot5">Filament slot 5</option>
+						</select>
+					</label>
+					<label>Text color
+						<select id="textColorSelect">
+							<option value="auto" selected>Automatic contrast</option>
+							<option value="mix">Even mix</option>
+							<option value="slot1">Filament slot 1</option>
+							<option value="slot2">Filament slot 2</option>
+							<option value="slot3">Filament slot 3</option>
+							<option value="slot4">Filament slot 4</option>
+							<option value="slot5">Filament slot 5</option>
+						</select>
+					</label>
+					<label>Width px
+						<input id="widthInput" type="number" min="320" max="6000" step="10" value="1800" />
+					</label>
+					<label>Height px
+						<input id="heightInput" type="number" min="240" max="6000" step="10" value="1200" />
+					</label>
+					<label>Margin px
+						<input id="marginInput" type="number" min="16" max="400" step="2" value="72" />
+					</label>
+					<label>Gamma
+						<input id="gammaInput" type="number" min="0.4" max="3" step="0.05" value="1" />
+					</label>
+					<label class="header-append-label">Subheader append
+						<input id="subheaderAppendInput" type="text" placeholder="Text to append below title" />
+					</label>
+					<div class="footer-text-control">
+						<label class="checkbox-label">
+							<input id="showFooterTextCheckbox" type="checkbox" />
+							Show footer text
+						</label>
+						<label class="footer-override-label">
+							<input id="footerTextInput" type="text" placeholder="Override footer text" disabled />
+						</label>
+					</div>
+				</div>
+				</details>
+			</div>
+
+			<div id="topSurfaceSettings" class="mode-settings">
+				<div id="topSurfaceOptions" class="sheet-options top-surface-options">
+					<label class="range-label">Stack depth <span id="topSurfaceDepthValue" class="range-value">18</span>
+						<input id="topSurfaceDepthInput" type="range" min="12" max="24" step="1" value="18" />
+					</label>
+					<label class="top-surface-wide-option">Stack simulation mode
+						<select id="topSurfaceColorPredictionModeSelect">
+							<option value="adaptive_spectral" selected>Adaptive Spectral</option>
+						</select>
+					</label>
+					<label class="top-surface-wide-option">Patch target
+						<select id="topSurfaceGridSelect">
+							<option value="auto">Auto, 252-288 patches</option>
+							<option value="auto-medium">Auto (medium, 320-360 patches)</option>
+							<option value="auto-large">Auto (large, 384-432 patches)</option>
+							<option value="auto-xl">Auto (XL, 480-560 patches)</option>
+							<option value="auto-ultra">Auto (ultra, 720-1008 patches)</option>
+							<option value="18x14">252 patches</option>
+							<option value="20x14">280 patches</option>
+							<option value="18x16">288 patches</option>
+							<option value="20x16">320 patches</option>
+							<option value="20x18">360 patches</option>
+							<option value="24x16">384 patches</option>
+							<option value="24x18">432 patches</option>
+							<option value="24x20">480 patches</option>
+							<option value="28x20" selected>560 patches</option>
+							<option value="30x24">720 patches</option>
+							<option value="32x28">896 patches</option>
+							<option value="36x28">1008 patches</option>
+						</select>
+					</label>
+					<label class="checkbox-label top-surface-compact-option hidden">
+						<input id="topSurfaceGridModeCheckbox" type="checkbox" disabled />
+						Grid mode
+					</label>
+					<label class="checkbox-label top-surface-compact-option hidden">
+						<input id="topSurfaceSeparatePatchesCheckbox" type="checkbox" disabled />
+						Separate patches
+					</label>
+					<label class="checkbox-label top-surface-compact-option hidden">
+						<input id="topSurfaceSortByColorCheckbox" type="checkbox" disabled />
+						Sort by color
+					</label>
+					<label>Background filament
+						<select id="topSurfaceBackgroundSelect">
+							<option value="auto" selected>Automatic</option>
+							<option value="1">Filament slot 1</option>
+							<option value="2">Filament slot 2</option>
+							<option value="3">Filament slot 3</option>
+							<option value="4">Filament slot 4</option>
+						</select>
+					</label>
+					<label>Registration marks
+						<select id="topSurfaceRegistrationMarkSelect">
+							<option value="auto" selected>Automatic</option>
+							<option value="1">Filament slot 1</option>
+							<option value="2">Filament slot 2</option>
+							<option value="3">Filament slot 3</option>
+							<option value="4">Filament slot 4</option>
+						</select>
+					</label>
+					<label class="range-label hidden">Validation <span id="topSurfaceValidationValue" class="range-value">10%</span>
+						<input id="topSurfaceValidationInput" type="range" min="10" max="15" step="0.5" value="10" disabled />
+					</label>
+					<label class="checkbox-label top-surface-compact-option">
+						<input id="topSurfaceLowerSurfaceCheckbox" type="checkbox" />
+						Generate for lower surface
+					</label>
+					<label>Layer height mm
+						<input id="topSurfaceLayerHeightInput" type="number" min="0.04" max="0.4" step="0.01" value="0.08" />
+					</label>
+					<label id="topSurfaceFirstLayerHeightLabel" class="hidden">First layer mm
+						<input id="topSurfaceFirstLayerHeightInput" type="number" min="0.04" max="0.5" step="0.01" value="0.20" />
+					</label>
+					<label class="hidden">Nozzle mm
+						<input id="topSurfaceNozzleInput" type="number" min="0.1" max="1.2" step="0.01" value="0.40" disabled />
+					</label>
+					<label class="hidden">Line width mm
+						<input id="topSurfaceLineWidthInput" type="number" min="0.1" max="1.6" step="0.01" value="0.40" disabled />
+					</label>
+					<label class="checkbox-label hidden">
+						<input id="topSurfaceScatterCheckbox" type="checkbox" disabled />
+						Surface scatter correction
+					</label>
+				</div>
+			</div>
+
+			<div id="sideSurfaceCalibrationSettings" class="mode-settings hidden">
+				<div id="sideSurfaceCalibrationOptions" class="sheet-options top-surface-options">
+					<label class="top-surface-wide-option">Patch target
+						<select id="sideSurfaceCalibrationGridSelect">
+							<option value="auto">Auto, 252-288 patches</option>
+							<option value="auto-medium">Auto (medium, 320-360 patches)</option>
+							<option value="auto-large">Auto (large, 384-432 patches)</option>
+							<option value="auto-xl">Auto (XL, 480-560 patches)</option>
+							<option value="auto-ultra">Auto (ultra, 720-1008 patches)</option>
+							<option value="18x14">252 patches</option>
+							<option value="20x14">280 patches</option>
+							<option value="18x16">288 patches</option>
+							<option value="20x16">320 patches</option>
+							<option value="20x18">360 patches</option>
+							<option value="24x16">384 patches</option>
+							<option value="24x18">432 patches</option>
+							<option value="24x20">480 patches</option>
+							<option value="28x20" selected>560 patches</option>
+							<option value="30x24">720 patches</option>
+							<option value="32x28">896 patches</option>
+							<option value="36x28">1008 patches</option>
+						</select>
+					</label>
+					<label class="checkbox-label top-surface-compact-option hidden">
+						<input id="sideSurfaceCalibrationGridModeCheckbox" type="checkbox" disabled />
+						Grid mode
+					</label>
+					<label class="checkbox-label top-surface-compact-option hidden">
+						<input id="sideSurfaceCalibrationSeparatePatchesCheckbox" type="checkbox" disabled />
+						Separate patches
+					</label>
+					<label class="checkbox-label top-surface-compact-option hidden">
+						<input id="sideSurfaceCalibrationSortByColorCheckbox" type="checkbox" disabled />
+						Sort by color
+					</label>
+					<label>Split sheet across sides
+						<select id="sideSurfaceCalibrationSheetCountSelect">
+							<option value="1">1 side</option>
+							<option value="2" selected>2 sides</option>
+							<option value="3">3 sides</option>
+							<option value="4">4 sides</option>
+						</select>
+					</label>
+					<label>Background filament
+						<select id="sideSurfaceCalibrationBackgroundSelect">
+							<option value="auto" selected>Automatic</option>
+							<option value="1">Filament slot 1</option>
+							<option value="2">Filament slot 2</option>
+							<option value="3">Filament slot 3</option>
+							<option value="4">Filament slot 4</option>
+						</select>
+					</label>
+					<label>Registration marks
+						<select id="sideSurfaceCalibrationRegistrationMarkSelect">
+							<option value="auto" selected>Automatic</option>
+							<option value="1">Filament slot 1</option>
+							<option value="2">Filament slot 2</option>
+							<option value="3">Filament slot 3</option>
+							<option value="4">Filament slot 4</option>
+						</select>
+					</label>
+					<label class="range-label hidden">Validation <span id="sideSurfaceCalibrationValidationValue" class="range-value">10%</span>
+						<input id="sideSurfaceCalibrationValidationInput" type="range" min="10" max="15" step="0.5" value="10" disabled />
+					</label>
+				</div>
+			</div>
+		</section>
+
+		<section class="preview-layout">
+			<div id="previewColumn" class="preview-column">
+				<div class="panel preview-panel">
+					<div class="panel-title-row">
+						<div class="preview-title-status">
+							<h2 id="previewTitle">Preview</h2>
+						</div>
+						<div class="download-group">
+							<button id="downloadRawBtn" type="button">Download top-surface atlas PNG</button>
+							<button id="downloadMenuBtn" class="download-menu-btn" type="button" aria-label="More download options" aria-expanded="false">▾</button>
+							<div id="downloadMenu" class="download-menu hidden">
+								<button id="downloadPreviewBtn" type="button">Download preview color version</button>
+							</div>
+						</div>
+					</div>
+					<div id="previewFrame" class="preview-frame">
+						<canvas id="previewCanvas" width="1800" height="1200"></canvas>
+						<div id="previewGeneratingStatus" class="preview-generating-status hidden" aria-live="polite" aria-atomic="true"><span>Generating...</span></div>
+						<div id="topSurfacePatchTooltip" class="top-surface-patch-tooltip hidden" role="tooltip"></div>
+					</div>
+					<label class="checkbox-label preview-toggle">
+						<input id="showRawOffsetCheckbox" type="checkbox" />
+						<span id="rawPreviewToggleText">Show top-surface atlas PNG</span>
+					</label>
+					<div id="rawDownloadPreviewWrap" class="raw-download-preview hidden">
+						<div id="rawDownloadPreviewMeta" class="preview-meta"></div>
+						<div class="preview-frame raw-preview-frame">
+							<canvas id="rawDownloadCanvas" width="3600" height="1201"></canvas>
+						</div>
+					</div>
+					<div id="previewMeta" class="preview-meta"></div>
+				</div>
+				<div id="sideSurfacePreviewPanels" class="side-surface-preview-panels"></div>
+			</div>
+			<aside class="panel channel-panel">
+				<h2 id="channelPanelTitle">Filament Labels</h2>
+				<div id="channelLegend" class="channel-legend"></div>
+				<div class="raw-swatch">
+					<canvas id="rawMiniCanvas" width="160" height="96"></canvas>
+				</div>
+			</aside>
+		</section>
+
+		<section class="panel import-panel">
+			<div class="panel-title-row">
+				<h2>Load Existing Image</h2>
+				<div class="import-actions">
+					<label class="file-control">Image file
+						<input id="loadImageInput" type="file" accept="image/png,image/jpeg" />
+					</label>
+					<button id="clearLoadedImageBtn" type="button">Clear loaded image</button>
+				</div>
+			</div>
+			<div id="loadedImageStatus" class="preview-meta">No image loaded. The preview is showing the generated calibration sheet.</div>
+			<details id="loadedMetadataDetails" class="decoded-metadata hidden">
+				<summary>Decoded header information</summary>
+				<pre id="loadedMetadataPre"></pre>
+			</details>
+		</section>
+	</main>
+
+	<script type="module">
+		const basePath = window.location.pathname.startsWith("/calibration_sheet_generator")
+			? "/calibration_sheet_generator/"
+			: new URL(".", window.location.href).pathname;
+		import(`${basePath}vendor/jscolorpicker/colorpicker.js`).then((module) => {
+			window.ColorPicker = module.default;
+			window.dispatchEvent(new Event("filament-calibration-colorpicker-ready"));
+		});
+	</script>
+	<script src="color_mixing_libraries/filament_libraries_list.js"></script>
+	<script src="color_mixing_libraries/color_mixing_registry.js"></script>
+	<script src="app.bundle.js"></script>
+</body>
+
+</html>
