@@ -3,7 +3,21 @@
 Create calibration sheets and convert them into calibration profiles for to be used in OrcaSlicer-ImageMap
 
 
-## How to run:
-This is a static webapp, so can be used with any local http server.
+## How to install
 
-To run with python for example use `python -m http.server 4010` from this directory, and then go to http://localhost:4010 in your browser to access the app
+Download the latest build for your platform [here](https://github.com/sentientstardust-dev/ImageMap-Calibration-Tool/releases)
+
+## How to build/run the Electron app yourself
+
+Install dependencies and start the desktop wrapper:
+
+```sh
+npm install
+npm start
+```
+
+To build installers/packages:
+
+```sh
+npm run dist
+```

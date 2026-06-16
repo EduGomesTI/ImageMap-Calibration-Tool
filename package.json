@@ -1,0 +1,58 @@
+{
+  "name": "imagemap-calibration-tool",
+  "author": "sentientstardust <ssd@gradients.garden> (https://gitlab.com/sentientstardust/)",
+  "version": "1.0.0",
+  "description": "Desktop wrapper for the ImageMap calibration tool.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "dist:publish": "electron-builder --publish always"
+  },
+  "devDependencies": {
+    "electron": "^42.4.0",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "sentientstardust.imagemapcalibrationtool",
+    "productName": "ImageMap Calibration Tool",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "package.json",
+      "static/**/*"
+    ],
+    "mac": {
+      "category": "public.app-category.graphics-design",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ]
+    },
+    "linux": {
+      "category": "Graphics",
+      "target": [
+        "AppImage",
+        "deb",
+        "tar.gz"
+      ]
+    },
+    "publish": [
+      {
+        "provider": "github"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-dl": "^3.5.2"
+  }
+}
