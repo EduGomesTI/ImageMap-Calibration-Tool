@@ -10,6 +10,9 @@
     "dist": "electron-builder --publish never",
     "dist:publish": "electron-builder --publish always"
   },
+  "engines": {
+    "node": ">=26.0.0"
+  },
   "devDependencies": {
     "electron": "^42.4.0",
     "electron-builder": "^26.15.3"
