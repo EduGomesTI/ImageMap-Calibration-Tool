@@ -1325,6 +1325,11 @@ button.calibrate-run-button:hover {
 	color: var(--accent);
 }
 
+.calibration-photo-align-warning {
+	color: color-mix(in srgb, var(--danger) 72%, var(--ink));
+	font-weight: 600;
+}
+
 .calibration-photo-align-fallback {
 	color: var(--ink-soft);
 }
@@ -1427,9 +1432,66 @@ button.calibrate-run-button:hover {
 	margin: 0;
 }
 
+.manual-registration-guide {
+	display: grid;
+	gap: 7px;
+	padding: 12px 14px;
+	border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--line));
+	border-radius: 8px;
+	background: color-mix(in srgb, var(--accent) 7%, var(--panel-surface));
+}
+
+.manual-registration-guide strong {
+	font-size: 0.94rem;
+}
+
+.manual-registration-guide p,
+.manual-registration-guide ol {
+	margin: 0;
+	color: var(--ink-soft);
+	font-size: 0.8rem;
+	line-height: 1.45;
+}
+
+.manual-registration-guide ol {
+	display: grid;
+	gap: 3px;
+	padding-left: 20px;
+}
+
 .manual-registration-controls label {
 	min-width: 168px;
 	flex: 1 1 180px;
+}
+
+.manual-registration-target {
+	display: grid;
+	gap: 4px;
+	padding: 11px 13px;
+	border: 1px solid rgba(255, 213, 74, 0.5);
+	border-left-width: 4px;
+	border-radius: 8px;
+	background: color-mix(in srgb, #ffd54a 8%, var(--panel-surface));
+}
+
+.manual-registration-target > span {
+	color: var(--ink-soft);
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.manual-registration-target > strong {
+	font-size: 1rem;
+	line-height: 1.35;
+}
+
+.manual-registration-target > p {
+	margin: 0;
+	color: var(--ink-soft);
+	font-size: 0.78rem;
+	line-height: 1.4;
 }
 
 .manual-registration-canvas-wrap {
