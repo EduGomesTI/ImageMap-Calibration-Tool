@@ -314,6 +314,10 @@
 					</div>
 					<div class="calibration-output-controls">
 						<label class="checkbox-label compact-checkbox-label patch-chart-toggle">
+							<input id="calibrateMeasurementDebugToggle" type="checkbox" />
+							Show patch sampling regions
+						</label>
+						<label class="checkbox-label compact-checkbox-label patch-chart-toggle">
 							<input id="calibrateSeparatePatchesInput" type="checkbox" />
 							separate patches
 						</label>
@@ -327,6 +331,15 @@
 				<div id="calibrateResults" class="simulate-results">
 					<div class="preview-meta">Load matching atlas PNG and print photo pairs. Photos are measured in the browser.</div>
 				</div>
+				<section id="calibrateMeasurementDebugPanel" class="calibration-measurement-debug-panel" hidden>
+					<div class="panel-title-row">
+						<div>
+							<h3>Patch measurement diagnostics</h3>
+							<div class="preview-meta">Rectangles are drawn in aligned-photo coordinates. Pure-filament patches use thicker colored outlines.</div>
+						</div>
+					</div>
+					<div id="calibrateMeasurementDebugBody" class="calibration-measurement-debug-body"></div>
+				</section>
 				<div class="button-row calibration-output-footer-actions">
 					<button id="calibrateDownloadStackColorJsonBtn" type="button" disabled hidden>Download stack color JSON (debug only)</button>
 					<button id="calibrateDownloadAlignedPrintPhotoBtn" type="button" disabled hidden>Download aligned print photo</button>
@@ -637,6 +650,7 @@
 			}
 		}
 	</script>
+	<script src="calibration_measurements.js"></script>
 	<script src="app.bundle.js"></script>
 </body>
 
