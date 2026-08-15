@@ -2361,6 +2361,14 @@ button.calibrate-run-button:hover {
 	font-size: 0.82rem;
 }
 
+.calibration-measurement-debug-warning {
+	padding: 9px 11px;
+	border: 1px solid rgba(255, 169, 64, 0.65);
+	border-radius: 6px;
+	color: var(--ink);
+	background: rgba(255, 169, 64, 0.14);
+}
+
 .calibration-measurement-debug-overlay {
 	display: block;
 	width: 100%;
